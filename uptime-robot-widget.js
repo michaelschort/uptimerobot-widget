@@ -33,9 +33,43 @@ if (param != null && param.length > 0) {
 
 const url = `https://api.uptimerobot.com/v2/getMonitors?api_key=${apikey}&format=json`
 const req = new Request(url)
-    req.method = 'post'
-const res = await req.loadJSON()
+req.method = 'post'
+let res;
+try {
+    res = await req.loadJSON()
+} catch (error) {
+    // Handle network errors
+    let widget = createWidget(
+        'no connection to API',
+        'Please check your internet connection and try again.',
+        "#bfbfbf",
+        '🔄'
+    )
+    if (config.runsInWidget) {
+        Script.setWidget(widget)
+    } else {
+        widget.presentSmall()
+    }
+    Script.complete()
+    return
+}
 
+// Check if the response is valid and has monitors
+if (!res || !res.monitors || !Array.isArray(res.monitors)) {
+    let widget = createWidget(
+        'invalid API response',
+        'Please check your API key and try again.',
+        "#bfbfbf",
+        '❌'
+    )
+    if (config.runsInWidget) {
+        Script.setWidget(widget)
+    } else {
+        widget.presentSmall()
+    }
+    Script.complete()
+    return
+}
 
 /*
 status:
@@ -126,7 +160,7 @@ else {
 
 
 // Assemble widget layout 
-function createWidget(message, detail, color) {
+function createWidget(message, detail, color, symbol) {
     let w = new ListWidget()
     w.backgroundColor = new Color("#1c315c")
   
